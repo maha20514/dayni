@@ -46,7 +46,12 @@
     "markAllRead": "Mark all as read",
     "noNotifications": "No notifications yet",
     "notificationsTitle": "Notifications",
-    "language": "العربية"
+    "language": "العربية",
+    "menu": "Menu", 
+    "create": "Create",
+    "more": "More",
+    "features": "Features",
+    "howItWorks": "How it works"
   },
   "footer": {
     "brandDesc": "A smart, simple, and professional system to manage customer debts for small shops and grocery stores.",
