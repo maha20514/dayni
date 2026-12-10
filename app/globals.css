@@ -273,6 +273,84 @@ body {
   pointer-events: none;
 }
 
+/* ───────── Smooth anchors ───────── */
+html { scroll-behavior: smooth; }
+[id] { scroll-margin-top: 96px; }
+
+/* ───────── Scroll reveal ───────── */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--ry, 20px), 0);
+  transition:
+    opacity .8s cubic-bezier(.22,1,.36,1) var(--rd, 0ms),
+    transform .8s cubic-bezier(.22,1,.36,1) var(--rd, 0ms);
+  will-change: opacity, transform;
+}
+.reveal.is-in { opacity: 1; transform: none; }
+
+/* ───────── Hero entrance (one orchestrated sequence) ───────── */
+@keyframes rise {
+  from { opacity: 0; transform: translate3d(0, 26px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+.animate-rise {
+  animation: rise 1s cubic-bezier(.22,1,.36,1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* mockup drifts slowly */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.animate-float { animation: float 7s ease-in-out infinite; }
+
+/* gradient headline slowly shifts */
+@keyframes shimmer {
+  to { background-position: -200% center; }
+}
+.text-shimmer {
+  background-size: 200% auto;
+  animation: shimmer 8s linear infinite;
+}
+
+/* line that "draws" itself when revealed (steps connector) */
+.draw-line { transform: scaleX(0); transform-origin: right; transition: transform 1.2s cubic-bezier(.22,1,.36,1) .2s; }
+html[dir="ltr"] .draw-line { transform-origin: left; }
+.is-in .draw-line { transform: scaleX(1); }
+
+/* nav link underline that grows on hover */
+.link-underline { position: relative; }
+.link-underline::after {
+  content: ""; position: absolute; inset-inline: 1.25rem; bottom: .35rem; height: 2px;
+  border-radius: 2px; background: #2563eb;
+  transform: scaleX(0); transform-origin: center; transition: transform .3s ease;
+}
+.link-underline:hover::after { transform: scaleX(1); }
+
+/* cards: a soft lift, only where it signals clickability */
+.hover-lift { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s; }
+.hover-lift:hover { transform: translateY(-4px); }
+
+/* decorative blobs drift with scroll (progressive enhancement, Chrome/Edge/Safari 26+) */
+@supports (animation-timeline: scroll()) {
+  @keyframes blob-drift { to { transform: translate3d(0, 120px, 0); } }
+  .scroll-blob { animation: blob-drift linear both; animation-timeline: scroll(root); }
+}
+
+/* room for the bottom tab bar on phones */
+@media (max-width: 1023px) {
+  html.has-bottom-nav body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* respect the OS "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .animate-rise, .animate-float, .text-shimmer, .scroll-blob { animation: none !important; }
+  .draw-line { transform: none; transition: none; }
+}
+
 /* Upgrade UI: shown on the website, replaced by a plain note inside the native app. */
 .show-in-app { display: none; }
 .native-app .show-in-app { display: block; }

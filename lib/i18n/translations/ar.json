@@ -45,7 +45,12 @@
     "markAllRead": "تحديد الكل كمقروء",
     "noNotifications": "لا توجد إشعارات حالياً",
     "notificationsTitle": "الإشعارات",
-    "language": "English"
+    "language": "English",
+    "menu": "القائمة",
+    "create": "إضافة",
+    "more": "المزيد",
+    "features": "المميزات",
+    "howItWorks": "كيف يعمل"
   },
   "footer": {
     "brandDesc": "نظام ذكي لإدارة ديون العملاء للمحلات الصغيرة والبقالات بطريقة بسيطة واحترافية.",

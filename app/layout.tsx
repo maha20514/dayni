@@ -5,6 +5,8 @@ import Footer from "./components/Footer";
 import Providers from "./providers";
 import { Toaster } from "sonner";
 import NativeBridge from "./components/NativeBridge";
+import ScrollProgress from "./components/ui/Scrollprogress";
+
 
 export const metadata: Metadata = {
   title: "Dayni | دَيني — Debt Management",
@@ -55,6 +57,7 @@ export default function RootLayout({
       <body className="bg-slate-50 min-h-screen flex flex-col" suppressHydrationWarning>
         <Providers>
           <NativeBridge />
+          <ScrollProgress />
           <Navbar />
 
           <main className="flex-1 container mx-auto py-8 px-6">
