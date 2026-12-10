@@ -74,9 +74,15 @@ export const authOptions: NextAuthOptions = {
           codeHash,
           expiresAt: { $gt: new Date() },
         });
-        if (!entry) return null;
+        if (!entry) {
+          console.warn("mobile-code: code not found or expired");
+          return null;
+        }
         const user = await User.findById(entry.userId);
-        if (!user || !user.isActive) return null;
+        if (!user || !user.isActive) {
+          console.warn("mobile-code: user missing or inactive", String(entry.userId));
+          return null;
+        }
         return {
           id:           user._id.toString(),
           name:         user.shopName,

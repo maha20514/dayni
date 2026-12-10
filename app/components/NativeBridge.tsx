@@ -22,6 +22,7 @@ export default function NativeBridge() {
       router.replace("/dashboard");
     }
   }, [pathname, router]);
+  const usedCodes = useRef<Set<string>>(new Set());
   const [splash, setSplash] = useState<"gone" | "show" | "fade">("gone");
 
   // Status bar: brand-blue bar with light icons (always visible, like other apps).
@@ -138,8 +139,24 @@ export default function NativeBridge() {
         const parsed = new URL(url);
         const code = parsed.searchParams.get("code");
         if (parsed.protocol !== "app.dayni.mobile:" || !code) return;
+        // The code is single-use: ignore a duplicate delivery of the same link
+        // (a second attempt would fail and bounce the user back to /login).
+        if (usedCodes.current.has(code)) return;
+        usedCodes.current.add(code);
         try { (await import("@capacitor/browser")).Browser.close(); } catch {}
-        await signIn("mobile-code", { code, callbackUrl: "/dashboard" });
+        try {
+          const res = await signIn("mobile-code", { code, redirect: false });
+          if (res?.ok && !res.error) {
+            // Full reload so the freshly set session cookie is picked up.
+            window.location.replace("/dashboard");
+          } else {
+            const { toast } = await import("sonner");
+            toast.error("تعذّر تسجيل الدخول بقوقل. حاول مرة أخرى. (" + (res?.error || "unknown") + ")");
+          }
+        } catch (err) {
+          const { toast } = await import("sonner");
+          toast.error("تعذّر تسجيل الدخول بقوقل: " + String((err as any)?.message || err));
+        }
       });
       remove = () => { h.remove(); u.remove(); };
     })().catch(console.error);
