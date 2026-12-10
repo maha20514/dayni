@@ -18,6 +18,25 @@ import { TeamMember } from "@/models/Teammember";
 import { EmailVerificationToken } from "@/models/EmailVerificationToken";
 import { PasswordResetToken } from "@/models/PasswordResetToken";
 
+// Cancels the paid LemonSqueezy subscription so the card is not charged after the
+// account is gone. A subscription that no longer exists (404) counts as cancelled.
+async function cancelLemonSubscription(subscriptionId: string): Promise<boolean> {
+  const key = process.env.LEMON_SQUEEZY_API_KEY;
+  if (!key) return false;
+  try {
+    const res = await fetch(`https://api.lemonsqueezy.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${key}`, Accept: "application/vnd.api+json" },
+    });
+    if (res.ok || res.status === 404) return true;
+    console.error("Lemon cancel failed:", res.status, await res.text().catch(() => ""));
+    return false;
+  } catch (err) {
+    console.error("Lemon cancel error:", err);
+    return false;
+  }
+}
+
 // Tells the page which confirmation to ask for.
 export async function GET(req: NextRequest) {
   const auth = await getApiOwner(req);
@@ -55,6 +74,15 @@ export async function DELETE(req: NextRequest) {
       }
     } else if (String(confirmEmail || "").trim().toLowerCase() !== user.email) {
       return NextResponse.json({ error: "EMAIL_MISMATCH" }, { status: 403 });
+    }
+
+    // Stop billing first; if that fails nothing is deleted, so the user is never
+    // left with a paid subscription and no account.
+    if (user.lemonSubscriptionId) {
+      const cancelled = await cancelLemonSubscription(user.lemonSubscriptionId);
+      if (!cancelled) {
+        return NextResponse.json({ error: "SUBSCRIPTION_CANCEL_FAILED" }, { status: 502 });
+      }
     }
 
     const userId = user._id;

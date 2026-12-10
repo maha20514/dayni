@@ -21,6 +21,7 @@ const TXT = {
     wrongPassword: "كلمة المرور غير صحيحة",
     emailMismatch: "البريد الإلكتروني غير مطابق",
     failed: "تعذّر حذف الحساب، حاول مرة أخرى",
+    cancelFailed: "تعذّر إلغاء اشتراكك المدفوع، فلم يُحذف حسابك. تواصل معنا على support@dayni.app",
     member: "حذف الحساب متاح لمالك المتجر فقط.",
     back: "رجوع",
   },
@@ -39,6 +40,7 @@ const TXT = {
     wrongPassword: "Incorrect password",
     emailMismatch: "Email does not match",
     failed: "Could not delete the account, please try again",
+    cancelFailed: "We could not cancel your paid subscription, so your account was not deleted. Contact support@dayni.app",
     member: "Only the shop owner can delete the account.",
     back: "Back",
   },
@@ -81,6 +83,7 @@ export default function DeleteAccountPage() {
       setError(
         data.error === "WRONG_PASSWORD" ? tx.wrongPassword
         : data.error === "EMAIL_MISMATCH" ? tx.emailMismatch
+        : data.error === "SUBSCRIPTION_CANCEL_FAILED" ? tx.cancelFailed
         : tx.failed
       );
     } catch {

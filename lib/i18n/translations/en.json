@@ -996,7 +996,7 @@
         "Export your data (available on paid plans).",
         "Unsubscribe from marketing messages."
       ], "outro": "To exercise any of these rights, contact us at support@dayni.app" },
-      { "title": "7. Data retention", "body": "We retain your data as long as your account is active. When you delete your account, your data is deleted within 30 days unless there are legal requirements to retain it longer." },
+      { "title": "7. Data retention", "body": "We retain your data as long as your account is active. When you delete your account, your data is deleted immediately unless there are legal requirements to retain it longer. Details: dayni.app/delete-account" },
       { "title": "8. Changes to this policy", "body": "We reserve the right to update this policy. You'll be notified of any material changes via email or a prominent notice on the platform at least 30 days before they take effect." },
       { "title": "9. Contact us", "body": "For any questions or concerns about your privacy: support@dayni.app" }
     ]
