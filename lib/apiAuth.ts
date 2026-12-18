@@ -7,6 +7,7 @@ export type ApiOwner = {
   isMember: boolean;
   memberRole: string | null;
   viaGoogle: boolean; // signed in with Google (directly or through the mobile app flow)
+  actor: string; // who is acting (shown in the edit history)
 };
 
 // Resolves the signed-in shop owner (team members resolve to their owner's id).
@@ -19,6 +20,7 @@ export async function getApiOwner(req: NextRequest): Promise<ApiOwner | null> {
     isMember: !!(token as any).isMember,
     memberRole: ((token as any).memberRole as string) || null,
     viaGoogle: ["google", "mobile-code"].includes((token as any).provider),
+    actor: String((token as any).name || (token as any).email || "").slice(0, 80),
   };
 }
 

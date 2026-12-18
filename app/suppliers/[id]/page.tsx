@@ -7,10 +7,13 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
-import { useTranslation, formatNumber } from "@/lib/i18n/LanguageContext";
+import { useTranslation, formatNumber, translateApiError } from "@/lib/i18n/LanguageContext";
+import EditRecordModal, { EditField } from "@/app/components/EditRecordModal";
+import EditHistoryModal from "@/app/components/EditHistoryModal";
 
 type Transaction = {
   _id:         string;
+  edits?:      any[];
   type:        "دين شراء" | "دفعة";
   amount:      number;
   description: string;
@@ -21,6 +24,7 @@ type Transaction = {
 
 type Supplier = {
   _id:          string;
+  edits?:       any[];
   name:         string;
   phone:        string;
   company:      string;
@@ -119,6 +123,87 @@ export default function SupplierDetailPage() {
     }
   };
 
+  // What is being edited / whose history is open (null = nothing).
+  const [editTarget, setEditTarget] = useState<{ kind: "supplier" | "debt" | "payment"; tx?: Transaction } | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<{ title: string; edits: any[] } | null>(null);
+
+  const labels: Record<string, string> = {
+    amount:      t("editing.fieldAmount"),
+    description: t("editing.fieldDescription"),
+    notes:       t("editing.fieldNotes"),
+    dueDate:     t("editing.fieldDueDate"),
+    name:        t("editing.fieldName"),
+    phone:       t("editing.fieldPhone"),
+    company:     t("editing.fieldCompany"),
+  };
+
+  const editConfig = (): { title: string; url: string; fields: EditField[]; initial: Record<string, string> } | null => {
+    if (!editTarget || !supplier) return null;
+    if (editTarget.kind === "supplier") {
+      return {
+        title: t("editing.editSupplier"),
+        url: `/api/suppliers/${supplierId}`,
+        fields: [
+          { key: "name",    label: labels.name, required: true },
+          { key: "company", label: labels.company },
+          { key: "phone",   label: labels.phone, type: "tel" },
+          { key: "notes",   label: labels.notes, type: "textarea" },
+        ],
+        initial: { name: supplier.name || "", company: supplier.company || "", phone: supplier.phone || "", notes: supplier.notes || "" },
+      };
+    }
+    const tx = editTarget.tx!;
+    if (editTarget.kind === "debt") {
+      return {
+        title: t("editing.editDebt"),
+        url: `/api/purchase-debts/${tx._id}`,
+        fields: [
+          { key: "amount",      label: labels.amount, type: "number", required: true },
+          { key: "description", label: labels.description },
+          { key: "dueDate",     label: labels.dueDate, type: "date" },
+        ],
+        initial: {
+          amount: String(tx.amount ?? ""),
+          description: tx.description || "",
+          dueDate: tx.dueDate ? new Date(tx.dueDate).toISOString().slice(0, 10) : "",
+        },
+      };
+    }
+    return {
+      title: t("editing.editPayment"),
+      url: `/api/purchase-payments/${tx._id}`,
+      fields: [
+        { key: "amount", label: labels.amount, type: "number", required: true },
+        { key: "notes",  label: labels.notes },
+      ],
+      initial: { amount: String(tx.amount ?? ""), notes: tx.notes || "" },
+    };
+  };
+
+  const saveEdit = async (url: string, values: Record<string, string>) => {
+    const body: Record<string, any> = { ...values };
+    if ("amount" in body) {
+      body.amount = Number(body.amount);
+      if (!(body.amount > 0)) { toast.error(t("editing.invalidAmount")); return; }
+    }
+    if ("dueDate" in body && !body.dueDate) body.dueDate = null;
+    try {
+      const res = await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(translateApiError(t, data.error)); return; }
+      toast.success(data.unchanged ? t("editing.unchanged") : t("editing.saved"));
+      setEditTarget(null);
+      await fetchSupplier();
+    } catch {
+      toast.error(t("editing.editFailed"));
+    }
+  };
+
   const handleShareInvoice = (tItem: Transaction) => {
     const isPay = tItem.type === "دفعة";
     const url = isPay
@@ -167,6 +252,22 @@ export default function SupplierDetailPage() {
                   <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-950 leading-tight truncate">{supplier.name}</h1>
                   {supplier.company && <p className="text-slate-500 text-xs sm:text-sm mt-0.5 truncate">{supplier.company}</p>}
                   {supplier.phone   && <p className="text-slate-500 text-xs sm:text-sm mt-0.5" dir="ltr">📱 {supplier.phone}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setEditTarget({ kind: "supplier" })}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-[11px] sm:text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      ✏️ {t("editing.edit")}
+                    </button>
+                    {(supplier.edits?.length ?? 0) > 0 && (
+                      <button
+                        onClick={() => setHistoryTarget({ title: `${t("editing.historyOf")} — ${supplier.name}`, edits: supplier.edits! })}
+                        className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] sm:text-xs font-bold text-amber-700 hover:bg-amber-100"
+                      >
+                        🕘 {t("editing.history")}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -280,6 +381,23 @@ export default function SupplierDetailPage() {
                         {isPay ? "−" : "+"}{fmt(tItem.amount)}
                         <span className="text-[10px] sm:text-sm font-bold"> {t("supplierDetail.riyal")}</span>
                       </p>
+
+                      {(tItem.edits?.length ?? 0) > 0 && (
+                        <button
+                          onClick={() => setHistoryTarget({ title: t("editing.historyOf"), edits: tItem.edits! })}
+                          title={t("editing.history")}
+                          className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-black text-amber-700 hover:bg-amber-100"
+                        >
+                          {t("editing.edited")}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setEditTarget({ kind: isPay ? "payment" : "debt", tx: tItem })}
+                        title={t("editing.edit")}
+                        className="shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl border border-slate-200 bg-white text-sm transition hover:-translate-y-0.5 hover:shadow-sm"
+                      >
+                        ✏️
+                      </button>
 
                       <button
                         onClick={() => handleShareInvoice(tItem)}
@@ -416,6 +534,26 @@ export default function SupplierDetailPage() {
         )}
 
       </div>
+      {(() => {
+        const cfg = editConfig();
+        return cfg ? (
+          <EditRecordModal
+            title={cfg.title}
+            fields={cfg.fields}
+            initial={cfg.initial}
+            onClose={() => setEditTarget(null)}
+            onSave={(values) => saveEdit(cfg.url, values)}
+          />
+        ) : null;
+      })()}
+      {historyTarget && (
+        <EditHistoryModal
+          title={historyTarget.title}
+          edits={historyTarget.edits}
+          labels={labels}
+          onClose={() => setHistoryTarget(null)}
+        />
+      )}
     </main>
   );
 }

@@ -1,10 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { useTranslation, formatNumber } from "@/lib/i18n/LanguageContext";
+import { toast } from "sonner";
+import { useTranslation, formatNumber, translateApiError } from "@/lib/i18n/LanguageContext";
+import EditRecordModal, { EditField } from "@/app/components/EditRecordModal";
+import EditHistoryModal from "@/app/components/EditHistoryModal";
 
 export default function CustomerDetails() {
   const params = useParams();
@@ -14,22 +17,90 @@ export default function CustomerDetails() {
   const [customer, setCustomer] = useState<any>(null);
   const [loading, setLoading]   = useState(true);
 
-  useEffect(() => {
-    const fetchCustomer = async () => {
-      try {
-        const res = await fetch(`/api/customers/${id}`, { cache: "no-store" });
-        if (!res.ok) { setCustomer(null); return; }
-        const data = await res.json();
-        setCustomer(data);
-      } catch (error) {
-        console.error("Error fetching customer:", error);
-        setCustomer(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (id) fetchCustomer();
+  const fetchCustomer = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/customers/${id}`, { cache: "no-store" });
+      if (!res.ok) { setCustomer(null); return; }
+      const data = await res.json();
+      setCustomer(data);
+    } catch (error) {
+      console.error("Error fetching customer:", error);
+      setCustomer(null);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (id) fetchCustomer();
+  }, [id, fetchCustomer]);
+
+  // What is being edited / whose history is open (null = nothing).
+  const [editTarget, setEditTarget] = useState<{ kind: "customer" | "invoice" | "payment"; tx?: any } | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<{ title: string; edits: any[] } | null>(null);
+
+  const labels: Record<string, string> = {
+    amount: t("editing.fieldAmount"),
+    description: t("editing.fieldDescription"),
+    name: t("editing.fieldName"),
+    phone: t("editing.fieldPhone"),
+  };
+
+  const editConfig = (): { title: string; url: string; fields: EditField[]; initial: Record<string, string> } | null => {
+    if (!editTarget) return null;
+    if (editTarget.kind === "customer") {
+      return {
+        title: t("editing.editCustomer"),
+        url: `/api/customers/${id}`,
+        fields: [
+          { key: "name", label: labels.name, required: true },
+          { key: "phone", label: labels.phone, type: "tel", required: true },
+        ],
+        initial: { name: customer.name || "", phone: customer.phone || "" },
+      };
+    }
+    const tx = editTarget.tx;
+    if (editTarget.kind === "invoice") {
+      return {
+        title: t("editing.editInvoice"),
+        url: `/api/invoices/${tx._id}`,
+        fields: [
+          { key: "amount", label: labels.amount, type: "number", required: true },
+          { key: "description", label: labels.description, required: true },
+        ],
+        initial: { amount: String(tx.amount ?? ""), description: tx.description || "" },
+      };
+    }
+    return {
+      title: t("editing.editReceipt"),
+      url: `/api/payments/${tx._id}`,
+      fields: [{ key: "amount", label: labels.amount, type: "number", required: true }],
+      initial: { amount: String(tx.amount ?? "") },
+    };
+  };
+
+  const saveEdit = async (url: string, values: Record<string, string>) => {
+    const body: Record<string, any> = { ...values };
+    if ("amount" in body) {
+      body.amount = Number(body.amount);
+      if (!(body.amount > 0)) { toast.error(t("editing.invalidAmount")); return; }
+    }
+    try {
+      const res = await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(translateApiError(t, data.error)); return; }
+      toast.success(data.unchanged ? t("editing.unchanged") : t("editing.saved"));
+      setEditTarget(null);
+      await fetchCustomer();
+    } catch {
+      toast.error(t("editing.editFailed"));
+    }
+  };
 
   const fmt = (v: number) => formatNumber(v, locale);
 
@@ -58,6 +129,27 @@ export default function CustomerDetails() {
       </main>
     );
   }
+
+  const renderEditBtns = (tx: any, isPay: boolean) => (
+    <>
+      {(tx.edits?.length ?? 0) > 0 && (
+        <button
+          onClick={() => setHistoryTarget({ title: t("editing.historyOf"), edits: tx.edits })}
+          title={t("editing.history")}
+          className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-black text-amber-700 hover:bg-amber-100"
+        >
+          {t("editing.edited")}
+        </button>
+      )}
+      <button
+        onClick={() => setEditTarget({ kind: isPay ? "payment" : "invoice", tx })}
+        title={t("editing.edit")}
+        className="shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl border border-slate-200 bg-white text-sm transition hover:-translate-y-0.5 hover:shadow-sm"
+      >
+        ✏️
+      </button>
+    </>
+  );
 
   const totalDebt    = Number(customer.totalDebt || 0);
   const transactions = customer.transactions || [];
@@ -95,6 +187,22 @@ export default function CustomerDetails() {
                     <span>📱</span>
                     <span className="font-semibold">{customer.phone}</span>
                   </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setEditTarget({ kind: "customer" })}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-[11px] sm:text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      ✏️ {t("editing.edit")}
+                    </button>
+                    {(customer.edits?.length ?? 0) > 0 && (
+                      <button
+                        onClick={() => setHistoryTarget({ title: `${t("editing.historyOf")} — ${customer.name}`, edits: customer.edits })}
+                        className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] sm:text-xs font-bold text-amber-700 hover:bg-amber-100"
+                      >
+                        🕘 {t("editing.history")}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -199,6 +307,8 @@ export default function CustomerDetails() {
                             {isPay ? "−" : "+"}{fmt(t2.amount || 0)} {t("customers.riyal")}
                           </td>
                           <td className="px-6 py-4 text-center">
+                            <div className="flex items-center justify-center gap-2">
+                            {renderEditBtns(t2, isPay)}
                             <Link
                               href={isPay ? `/payments/${t2._id}` : `/invoices/${t2._id}`}
                               className={`mx-auto shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl border text-sm transition hover:-translate-y-0.5 hover:shadow-sm ${
@@ -209,6 +319,7 @@ export default function CustomerDetails() {
                             >
                               🧾
                             </Link>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -245,6 +356,8 @@ export default function CustomerDetails() {
                         <p className={`text-sm font-black ${isPay ? "text-emerald-600" : "text-red-600"}`}>
                           {isPay ? "−" : "+"}{fmt(t2.amount || 0)} {t("customers.riyal")}
                         </p>
+                        <div className="flex items-center gap-1.5">
+                        {renderEditBtns(t2, isPay)}
                         <Link
                           href={isPay ? `/payments/${t2._id}` : `/invoices/${t2._id}`}
                           className={`shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl border text-sm transition hover:-translate-y-0.5 hover:shadow-sm ${
@@ -255,6 +368,7 @@ export default function CustomerDetails() {
                         >
                           🧾
                         </Link>
+                        </div>
                       </div>
                     </div>
                   );
@@ -271,6 +385,26 @@ export default function CustomerDetails() {
         </section>
 
       </div>
+      {(() => {
+        const cfg = editConfig();
+        return cfg ? (
+          <EditRecordModal
+            title={cfg.title}
+            fields={cfg.fields}
+            initial={cfg.initial}
+            onClose={() => setEditTarget(null)}
+            onSave={(values) => saveEdit(cfg.url, values)}
+          />
+        ) : null;
+      })()}
+      {historyTarget && (
+        <EditHistoryModal
+          title={historyTarget.title}
+          edits={historyTarget.edits}
+          labels={labels}
+          onClose={() => setHistoryTarget(null)}
+        />
+      )}
     </main>
   );
 }

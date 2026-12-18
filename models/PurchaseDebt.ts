@@ -1,5 +1,6 @@
 // models/PurchaseDebt.ts
 import mongoose, { Schema, model, models, Document } from "mongoose";
+import { EditLogSchema } from "@/lib/editLog";
 
 export interface IPurchaseDebt extends Document {
   userId:      mongoose.Types.ObjectId;
@@ -39,6 +40,7 @@ const PurchaseDebtSchema = new Schema({
     type:    Date,
     default: Date.now,
   },
+  edits: { type: [EditLogSchema], default: [] },
 }, { timestamps: true });
 
 PurchaseDebtSchema.index({ userId: 1, supplierId: 1 });

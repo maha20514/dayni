@@ -1,4 +1,5 @@
 import mongoose, { Schema, model, models, Document } from "mongoose";
+import { EditLogSchema } from "@/lib/editLog";
 
 export interface IInvoice extends Document {
   customerId: mongoose.Types.ObjectId;
@@ -33,6 +34,7 @@ const InvoiceSchema = new Schema({
     type: Date, 
     default: Date.now 
   },
+  edits: { type: [EditLogSchema], default: [] },
 }, 
 { timestamps: true });
 

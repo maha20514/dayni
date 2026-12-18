@@ -1,5 +1,6 @@
 // models/Supplier.ts
 import mongoose, { Schema, model, models, Document } from "mongoose";
+import { EditLogSchema } from "@/lib/editLog";
 
 export interface ISupplier extends Document {
   userId:    mongoose.Types.ObjectId;
@@ -40,6 +41,7 @@ const SupplierSchema = new Schema({
     type:    String,
     default: "",
   },
+  edits: { type: [EditLogSchema], default: [] },
 }, { timestamps: true });
 
 SupplierSchema.index({ userId: 1 });

@@ -2,6 +2,7 @@
 
 // models/PurchasePayment.ts
 import mongoose2, { Schema as Schema2, model as model2, models as models2, Document as Document2 } from "mongoose";
+import { EditLogSchema } from "@/lib/editLog";
 
 export interface IPurchasePayment extends Document2 {
   userId:     mongoose2.Types.ObjectId;
@@ -35,6 +36,7 @@ const PurchasePaymentSchema = new Schema2({
     type:    String,
     default: "",
   },
+  edits: { type: [EditLogSchema], default: [] },
 }, { timestamps: true });
 
 PurchasePaymentSchema.index({ userId: 1, supplierId: 1 });
