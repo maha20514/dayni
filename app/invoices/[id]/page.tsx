@@ -9,6 +9,7 @@ import Image from "next/image";
 import { useTranslation, formatNumber } from "@/lib/i18n/LanguageContext";
 import { saveBlob } from "@/lib/saveFile";
 import { isNativeApp } from "@/lib/nativeAuth";
+import { shownItems } from "@/lib/invoiceItems";
 
 export default function InvoicePrintPage() {
   const params    = useParams();
@@ -198,15 +199,18 @@ export default function InvoicePrintPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 sm:py-5 text-xs sm:text-sm text-slate-700">
-                      {invoice.description || "—"}
-                    </td>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 sm:py-5 text-center text-xs sm:text-sm text-slate-600">{t("print.unit")}</td>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 sm:py-5 text-end text-base sm:text-lg font-black text-red-600">
-                      {fmt(Number(invoice.amount))} {t("customers.riyal")}
-                    </td>
-                  </tr>
+                  {shownItems(invoice).map((it, i) => (
+                    <tr key={i}>
+                      <td className="border-t border-slate-100 px-3 sm:px-5 py-3 text-xs sm:text-sm text-slate-700 break-words">
+                        {it.name || "—"}
+                        {it.qty > 1 && <span className="block text-slate-400">{fmt(it.qty)} × {fmt(it.price)}</span>}
+                      </td>
+                      <td className="border-t border-slate-100 px-3 sm:px-5 py-3 text-center text-xs sm:text-sm text-slate-600">{fmt(it.qty)}</td>
+                      <td className="border-t border-slate-100 px-3 sm:px-5 py-3 text-end text-sm sm:text-base font-black text-red-600">
+                        {fmt(Math.round(it.qty * it.price * 100) / 100)} {t("customers.riyal")}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

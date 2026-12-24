@@ -18,6 +18,9 @@ export async function POST(req: NextRequest) {
     if (!auth) {
       return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
     }
+    if (auth.isMember && auth.memberRole !== "admin") {
+      return NextResponse.json({ error: "NO_PERMISSION" }, { status: 403 });
+    }
     // Never trust a client-supplied userId — always the signed-in owner.
     const userId = auth.ownerId;
 

@@ -52,7 +52,7 @@ export async function PATCH(req: NextRequest) {
       currentUser._id,
       { $set: updateData },
       { new: true }
-    );
+    ).select("-password");
 
     return NextResponse.json({
       message: "تم التحديث بنجاح",

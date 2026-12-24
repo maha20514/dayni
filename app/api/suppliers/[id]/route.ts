@@ -80,6 +80,11 @@ export async function DELETE(
       return NextResponse.json({ error: "SUPPLIER_NOT_FOUND" }, { status: 404 });
     }
 
+    const auth = (await getApiOwner(req))!;
+    if (auth.isMember && auth.memberRole !== "admin") {
+      return NextResponse.json({ error: "NO_PERMISSION" }, { status: 403 });
+    }
+
     await Promise.all([
       PurchaseDebt.deleteMany({ supplierId: id }),
       PurchasePayment.deleteMany({ supplierId: id }),

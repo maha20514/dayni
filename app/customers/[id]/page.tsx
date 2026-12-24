@@ -257,6 +257,13 @@ export default function CustomerDetails() {
           </Link>
         </section>
 
+        <Link
+          href={`/customers/${customer._id}/statement`}
+          className="mb-4 sm:mb-6 flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl bg-slate-900 px-4 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-black"
+        >
+          📑 {locale === "ar" ? "كشف حساب العميل" : "Account statement"}
+        </Link>
+
         {/* ── TRANSACTIONS ── */}
         <section className="overflow-hidden rounded-xl sm:rounded-2xl lg:rounded-[2rem] border border-slate-200 bg-white shadow-lg shadow-slate-200/70">
 

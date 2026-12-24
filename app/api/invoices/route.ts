@@ -9,6 +9,7 @@ import { sendWhatsApp, waParam, WHATSAPP_ENABLED } from "@/lib/whatsapp";
 import { hasFeature } from "@/lib/permissions";
 import { getToken } from "next-auth/jwt";
 import { getApiOwner } from "@/lib/apiAuth";
+import { cleanItems, itemsTotal, itemsSummary } from "@/lib/invoiceItems";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,12 +19,18 @@ export async function POST(req: NextRequest) {
     if (!auth) {
       return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
     }
+    if (auth.isMember && auth.memberRole !== "admin") {
+      return NextResponse.json({ error: "NO_PERMISSION" }, { status: 403 });
+    }
     // Never trust a client-supplied userId — always the signed-in owner.
     const userId = auth.ownerId;
 
     const body = await req.json();
 
-    const { customerId, amount, description } = body;
+    const { customerId } = body;
+    const items = cleanItems(body.items);
+    const amount = items.length ? itemsTotal(items) : Number(body.amount);
+    const description = items.length ? itemsSummary(items) : String(body.description || "").trim();
 
     if (!customerId || !amount || amount <= 0 || !description) {
       return NextResponse.json({ error: "MISSING_DATA" }, { status: 400 });
@@ -43,6 +50,7 @@ export async function POST(req: NextRequest) {
       userId,
       customerId,
       amount: Number(amount),
+      items,
       description: description.trim(),
       date: new Date(),
     });

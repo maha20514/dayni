@@ -13,6 +13,11 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // A member's session.user.id is the owner's id: never re-issue it as an owner token.
+  if ((session.user as any).isMember) {
+    return NextResponse.json({ error: "NO_PERMISSION" }, { status: 403 });
+  }
+
   await connectDB();
   const user = await User.findById(session.user.id).lean() as any;
 

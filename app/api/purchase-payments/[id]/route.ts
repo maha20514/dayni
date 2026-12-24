@@ -28,6 +28,8 @@ export async function GET(
 
     return NextResponse.json({
       ...purchasePayment.toObject(),
+      edits: undefined,
+      userId: undefined,
       supplier: supplier || { name: "غير محدد", phone: "غير محدد" }
     });
 
