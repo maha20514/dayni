@@ -19,8 +19,7 @@ export async function GET(
     }
 
     const purchaseDebt = await PurchaseDebt.findById(id)
-    .populate("supplierId")
-    .populate("userId");;
+      .populate("supplierId", "name phone company");
 
     if (!purchaseDebt) {
       return NextResponse.json({ error: "الديون الشرائية غير موجودة" }, { status: 404 });
@@ -31,6 +30,7 @@ export async function GET(
     return NextResponse.json({
       ...purchaseDebt.toObject(),
       edits: undefined,
+      userId: undefined,
       supplier: supplier || { name: "غير محدد", phone: "غير محدد" }
     });
 

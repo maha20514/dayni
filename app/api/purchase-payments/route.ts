@@ -7,6 +7,7 @@ import { PurchasePayment } from "@/models/PurchasePayment";
 
 async function getUserId(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  if (token?.isMember && token.memberRole !== "admin") return null; // view-only member
   return token?.userId as string | null;
 }
 

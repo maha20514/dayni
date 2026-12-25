@@ -34,6 +34,10 @@ const InvoiceSchema = new Schema({
     type: Date, 
     default: Date.now 
   },
+  items: {
+    type: [{ _id: false, name: String, qty: Number, price: Number }],
+    default: [],
+  },
   edits: { type: [EditLogSchema], default: [] },
 }, 
 { timestamps: true });

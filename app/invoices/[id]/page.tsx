@@ -7,8 +7,10 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
 import { useTranslation, formatNumber } from "@/lib/i18n/LanguageContext";
+import DocSheet from "@/app/components/DocSheet";
 import { saveBlob } from "@/lib/saveFile";
 import { isNativeApp } from "@/lib/nativeAuth";
+import { shownItems } from "@/lib/invoiceItems";
 
 export default function InvoicePrintPage() {
   const params    = useParams();
@@ -133,117 +135,20 @@ export default function InvoicePrintPage() {
         </button>
       </div>
 
-      {/* Invoice card */}
-      <div className="mx-auto max-w-xl px-3 sm:px-6 print:max-w-none print:px-0">
-        <div id="invoice-card" className="overflow-hidden rounded-2xl sm:rounded-3xl bg-white shadow-xl print:rounded-none print:shadow-none">
-
-          {/* Top stripe */}
-          <div className="h-1.5 bg-gradient-to-l from-blue-600 to-indigo-600" />
-
-          <div className="p-5 sm:p-8">
-
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 p-3 sm:p-5">
-              <div className="flex items-center gap-3 sm:gap-4">
-                <Image
-                  src="/logo_ar.png"
-                  alt="Logo"
-                  width={48}
-                  height={48}
-                  className="h-12 w-auto"
-                />
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{shopName}</p>
-                  <p className="text-xs mt-0.5 text-slate-400">{t("print.saleInvoiceSubtitle")}</p>
-                </div>
-              </div>
-
-              <div className="text-end">
-                <p className="text-[10px] sm:text-xs font-bold text-slate-400 mb-0.5 sm:mb-1">{t("print.invoiceNumber")}</p>
-                <p className="text-lg sm:text-2xl font-black text-slate-900">#{invoice._id?.slice(-6).toUpperCase()}</p>
-                <p className="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-slate-500">
-                  {invoiceDate.toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
-                </p>
-              </div>
-            </div>
-
-            {/* معلومات العميل */}
-            <div className="mb-4 sm:mb-6 grid grid-cols-2 gap-3 sm:gap-4 rounded-xl sm:rounded-2xl bg-slate-50 p-3 sm:p-5">
-              <div>
-                <p className="mb-0.5 sm:mb-1 text-[10px] sm:text-xs font-bold text-slate-400">{t("print.customer")}</p>
-                <p className="text-sm sm:text-base font-bold text-slate-900">{customer?.name || t("print.notDetermined")}</p>
-              </div>
-              <div className="text-end">
-                <p className="mb-0.5 sm:mb-1 text-[10px] sm:text-xs font-bold text-slate-400">{t("print.phone")}</p>
-                <p className="text-sm sm:text-base font-bold text-slate-900" dir="ltr">{customer?.phone || "—"}</p>
-              </div>
-              {dueDate && (
-                <div className="col-span-2 border-t border-slate-200 pt-2 sm:pt-3 mt-0.5 sm:mt-1">
-                  <p className="mb-0.5 sm:mb-1 text-[10px] sm:text-xs font-bold text-slate-400">{t("print.dueDate")}</p>
-                  <p className="text-xs sm:text-sm font-bold text-amber-600">
-                    {dueDate.toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* جدول البضاعة */}
-            <div className="mb-4 sm:mb-6 overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200">
-              <table className="w-full">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-3 sm:px-5 py-2.5 sm:py-3 text-start text-[10px] sm:text-xs font-bold text-slate-400">{t("print.description")}</th>
-                    <th className="px-3 sm:px-5 py-2.5 sm:py-3 text-center text-[10px] sm:text-xs font-bold text-slate-400">{t("print.quantity")}</th>
-                    <th className="px-3 sm:px-5 py-2.5 sm:py-3 text-end text-[10px] sm:text-xs font-bold text-slate-400">{t("print.amount")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 sm:py-5 text-xs sm:text-sm text-slate-700">
-                      {invoice.description || "—"}
-                    </td>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 sm:py-5 text-center text-xs sm:text-sm text-slate-600">{t("print.unit")}</td>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 sm:py-5 text-end text-base sm:text-lg font-black text-red-600">
-                      {fmt(Number(invoice.amount))} {t("customers.riyal")}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* الإجمالي */}
-            <div className="mb-5 sm:mb-8 flex justify-end">
-              <div className="rounded-xl sm:rounded-2xl bg-blue-50 border border-blue-100 px-5 sm:px-7 py-4 sm:py-5 text-end min-w-[160px] sm:min-w-[200px]">
-                <p className="text-[10px] sm:text-xs font-bold text-blue-500 mb-0.5 sm:mb-1">{t("print.totalDue")}</p>
-                <p className="text-2xl sm:text-4xl font-black text-blue-700">
-                  {fmt(Number(invoice.amount))}
-                </p>
-                <p className="text-xs sm:text-sm font-bold text-blue-400 mt-0.5 sm:mt-1">{t("print.sar")}</p>
-              </div>
-            </div>
-
-            {/* التوقيعات */}
-            <div className="mb-5 sm:mb-7 grid grid-cols-2 gap-4 sm:gap-6">
-              <div className="text-center">
-                <div className="h-8 sm:h-10 border-b border-slate-300" />
-                <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-slate-400">{t("print.sellerSignature")}</p>
-              </div>
-              <div className="text-center">
-                <div className="h-8 sm:h-10 border-b border-slate-300" />
-                <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-slate-400">{t("print.buyerSignature")}</p>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="border-t border-slate-100 pt-4 sm:pt-5 text-center text-[10px] sm:text-xs text-slate-400">
-              {t("print.footerInvoiceNote")}
-            </div>
-          </div>
-
-          {/* Bottom stripe */}
-          <div className="h-1 bg-gradient-to-l from-blue-600 to-indigo-600" />
-        </div>
-      </div>
+      <DocSheet
+        dir={dir}
+        shop={shopName}
+        currency={t("print.sar")}
+        id="invoice-card" tone="blue"
+        title={t("print.saleInvoiceSubtitle")}
+        numberLabel={t("print.invoiceNumber")} number={invoice._id?.slice(-6).toUpperCase()}
+        date={new Date(invoiceDate).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
+        info={[[t("print.customer"), customer?.name], [t("print.phone"), customer?.phone]]}
+        head={[t("print.description"), t("print.quantity"), t("print.amount")]}
+        rows={shownItems(invoice).map((it) => [it.name || "—", fmt(it.qty), fmt(Math.round(it.qty * it.price * 100) / 100)])}
+        totalLabel={t("print.totalDue")} total={fmt(Number(invoice.amount))}
+        signatures={[t("print.sellerSignature"), t("print.buyerSignature")]} footer={t("print.footerInvoiceNote")}
+      />
     </div>
   );
 }

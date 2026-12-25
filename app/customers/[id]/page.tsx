@@ -132,15 +132,13 @@ export default function CustomerDetails() {
 
   const renderEditBtns = (tx: any, isPay: boolean) => (
     <>
-      {(tx.edits?.length ?? 0) > 0 && (
-        <button
-          onClick={() => setHistoryTarget({ title: t("editing.historyOf"), edits: tx.edits })}
-          title={t("editing.history")}
-          className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-black text-amber-700 hover:bg-amber-100"
-        >
-          {t("editing.edited")}
-        </button>
-      )}
+      <button
+        onClick={() => setHistoryTarget({ title: t("editing.historyOf"), edits: tx.edits })}
+        title={t("editing.history")}
+        className={`w-14 shrink-0 rounded-lg border border-amber-200 bg-amber-50 py-1 text-[10px] font-black text-amber-700 hover:bg-amber-100 ${(tx.edits?.length ?? 0) > 0 ? "" : "invisible hidden md:block"}`}
+      >
+        {t("editing.edited")}
+      </button>
       <button
         onClick={() => setEditTarget({ kind: isPay ? "payment" : "invoice", tx })}
         title={t("editing.edit")}
@@ -183,9 +181,13 @@ export default function CustomerDetails() {
                   <h1 className="text-lg sm:text-2xl lg:text-4xl font-black text-slate-950 leading-tight">
                     {customer.name}
                   </h1>
-                  <p className="mt-0.5 sm:mt-1 flex items-center gap-1.5 text-xs sm:text-sm text-slate-500" dir="ltr">
-                    <span>📱</span>
-                    <span className="font-semibold">{customer.phone}</span>
+                  <p className="mt-1 flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+                      </svg>
+                    </span>
+                    <bdi dir="ltr" className="font-bold tracking-wide">{customer.phone}</bdi>
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
@@ -257,6 +259,13 @@ export default function CustomerDetails() {
           </Link>
         </section>
 
+        <Link
+          href={`/customers/${customer._id}/statement`}
+          className="mb-4 sm:mb-6 flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl bg-slate-900 px-4 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-black"
+        >
+          📑 {locale === "ar" ? "كشف حساب العميل" : "Account statement"}
+        </Link>
+
         {/* ── TRANSACTIONS ── */}
         <section className="overflow-hidden rounded-xl sm:rounded-2xl lg:rounded-[2rem] border border-slate-200 bg-white shadow-lg shadow-slate-200/70">
 
@@ -311,7 +320,7 @@ export default function CustomerDetails() {
                             {renderEditBtns(t2, isPay)}
                             <Link
                               href={isPay ? `/payments/${t2._id}` : `/invoices/${t2._id}`}
-                              className={`mx-auto shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl border text-sm transition hover:-translate-y-0.5 hover:shadow-sm ${
+                              className={`shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl border text-sm transition hover:-translate-y-0.5 hover:shadow-sm ${
                                 isPay
                                   ? "border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
                                   : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"

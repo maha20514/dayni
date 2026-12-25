@@ -11,7 +11,7 @@ import { TeamMember } from "@/models/Teammember";
 // ── helper: جيب الـ ownerId من الـ token ─────────────────────────────────
 async function getOwnerId(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  if (!token) return null;
+  if (!token || token.isMember) return null;
 
   // لو هو owner
   if (token.userId) return token.userId as string;

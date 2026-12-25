@@ -72,6 +72,7 @@ export default function BottomNav({ onMore, unread = 0 }: { onMore: () => void; 
   const on = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   const actions = [
+    { href: "/invoices/new", icon: "🧾", label: t("customerDetail.issueInvoice"), tone: "bg-red-50 text-red-700" },
     { href: "/customers/new", icon: "👤", label: t("customers.addButton"), tone: "bg-blue-50 text-blue-700" },
     { href: "/suppliers", icon: "🏭", label: t("suppliers.addButton"), tone: "bg-amber-50 text-amber-700" },
   ];

@@ -7,7 +7,7 @@ import { TeamMember } from "@/models/Teammember";
 
 async function getOwnerId(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  return token?.userId as string | null;
+  return token?.isMember ? null : (token?.userId as string | null);
 }
 
 // ── PATCH — تعديل الدور أو الحالة ────────────────────────────────────────

@@ -6,6 +6,7 @@ import { Supplier } from "@/models/Supplier";
 import { getToken } from "next-auth/jwt";
 import { User } from "@/models/User";
 import { FREE_SUPPLIER_LIMIT } from "@/lib/limits";
+import { getApiOwner } from "@/lib/apiAuth";
 
 async function getOwnerIdFromToken(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
@@ -40,6 +41,11 @@ export async function POST(req: NextRequest) {
     const userId = await getOwnerIdFromToken(req);
     if (!userId) {
       return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    }
+
+    const auth = (await getApiOwner(req))!;
+    if (auth.isMember && auth.memberRole !== "admin") {
+      return NextResponse.json({ error: "NO_PERMISSION" }, { status: 403 });
     }
 
     const { name, phone, company, notes } = await req.json();
