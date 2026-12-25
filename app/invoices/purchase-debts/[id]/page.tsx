@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
 import { useTranslation, formatNumber } from "@/lib/i18n/LanguageContext";
+import DocSheet from "@/app/components/DocSheet";
 import { saveBlob } from "@/lib/saveFile";
 import { isNativeApp } from "@/lib/nativeAuth";
 
@@ -139,121 +140,20 @@ export default function PurchaseDebtsPage() {
         </button>
       </div>
 
-      {/* ── Invoice card ── */}
-      <div className="mx-auto max-w-xl px-4 sm:px-6 print:max-w-none print:px-0">
-        <div
-          id="invoice-card"
-          className="overflow-hidden rounded-2xl bg-white shadow-2xl shadow-slate-300/50 print:rounded-none print:shadow-none"
-        >
-
-          {/* Top stripe */}
-          <div className="h-1.5 bg-gradient-to-l from-blue-600 to-indigo-500" />
-
-          <div className="p-5 sm:p-8">
-
-            {/* ── Header ── */}
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-3 sm:p-5">
-
-              {/* Logo + name */}
-              <div className="flex items-center gap-3">
-                <Image src="/logo_ar.png" alt="logo" width={48} height={48} className="h-12 w-auto" />
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{shopName}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{t("print.purchaseInvoiceSubtitle")}</p>
-                </div>
-              </div>
-
-              {/* Invoice number */}
-              <div className="text-end flex-shrink-0">
-                <p className="text-[10px] font-semibold text-slate-400 mb-0.5">{t("print.invoiceNumber")}</p>
-                <p className="text-base font-black text-slate-800 tracking-tight">#{invoiceNum}</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">{fmtDate(invoiceDate)}</p>
-              </div>
-            </div>
-
-            {/* ── Supplier info ── */}
-            <div className="mb-4 sm:mb-5 grid grid-cols-2 gap-3 sm:gap-4 rounded-xl bg-slate-50 p-3 sm:p-5">
-              <div>
-                <p className="mb-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-slate-400">{t("print.supplier")}</p>
-                <p className="text-xs sm:text-sm font-bold text-slate-900">{supplier?.name || t("print.notDetermined")}</p>
-                {supplier?.company && (
-                  <p className="text-[9px] sm:text-[10px] text-slate-500 mt-0.5">{supplier.company}</p>
-                )}
-              </div>
-              <div className="text-end">
-                <p className="mb-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-slate-400">{t("print.phone")}</p>
-                <p className="text-xs sm:text-sm font-bold text-slate-900" dir="ltr">{supplier?.phone || "—"}</p>
-              </div>
-
-              {dueDate && (
-                <div className="col-span-2 border-t border-slate-200 pt-3">
-                  <p className="mb-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-slate-400">{t("print.dueDate")}</p>
-                  <p className="text-xs sm:text-sm font-bold text-amber-600">
-                    📅 {fmtDate(dueDate)}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* ── Items table ── */}
-            <div className="mb-4 sm:mb-5 overflow-hidden rounded-xl border border-slate-200">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-slate-50">
-                    <th className="px-3 sm:px-5 py-2.5 text-start text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-slate-400">{t("print.description")}</th>
-                    <th className="px-3 sm:px-5 py-2.5 text-center text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-slate-400">{t("print.quantity")}</th>
-                    <th className="px-3 sm:px-5 py-2.5 text-end text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-slate-400">{t("print.amount")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 text-xs sm:text-sm text-slate-700">
-                      {purchasedebt.description || "—"}
-                    </td>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 text-center text-xs sm:text-sm text-slate-500">
-                      {t("print.unit")}
-                    </td>
-                    <td className="border-t border-slate-100 px-3 sm:px-5 py-4 text-end text-sm sm:text-lg font-black text-red-600">
-                      {amount} {t("customers.riyal")}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* ── Total ── */}
-            <div className="mb-5 sm:mb-7 flex justify-end">
-              <div className="rounded-xl border border-blue-100 bg-blue-50 px-5 sm:px-7 py-3 sm:py-4 text-end min-w-[150px] sm:min-w-[190px]">
-                <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-blue-400 mb-1.5">{t("print.totalDue")}</p>
-                <p className="text-2xl sm:text-4xl font-black text-blue-700 leading-none">{amount}</p>
-                <p className="text-[10px] sm:text-xs font-semibold text-blue-400 mt-1.5">{t("print.sar")}</p>
-              </div>
-            </div>
-
-            {/* ── Signatures ── */}
-            <div className="mb-5 sm:mb-6 grid grid-cols-2 gap-4 sm:gap-8">
-              <div className="text-center">
-                <div className="h-8 sm:h-10 border-b-2 border-dashed border-slate-200" />
-                <p className="mt-2 text-[9px] sm:text-[10px] font-semibold text-slate-400">{t("print.recipientSignature")}</p>
-              </div>
-              <div className="text-center">
-                <div className="h-8 sm:h-10 border-b-2 border-dashed border-slate-200" />
-                <p className="mt-2 text-[9px] sm:text-[10px] font-semibold text-slate-400">{t("print.supplierSignature")}</p>
-              </div>
-            </div>
-
-            {/* ── Footer ── */}
-            <div className="border-t border-slate-100 pt-4 text-center text-[9px] sm:text-[10px] text-slate-400">
-              {t("print.footerInvoiceNote")}
-            </div>
-
-          </div>
-
-          {/* Bottom stripe */}
-          <div className="h-1 bg-gradient-to-l from-blue-600 to-indigo-500" />
-        </div>
-      </div>
-
+      <DocSheet
+        dir={dir}
+        shop={shopName}
+        currency={t("print.sar")}
+        id="invoice-card" tone="blue"
+        title={t("print.purchaseInvoiceSubtitle")}
+        numberLabel={t("print.invoiceNumber")} number={invoiceNum}
+        date={fmtDate(invoiceDate)}
+        info={[[t("print.supplier"), supplier?.name], [t("print.phone"), supplier?.phone], [t("print.dueDate"), dueDate ? fmtDate(dueDate) : ""]]}
+        head={[t("print.description"), t("print.amount")]}
+        rows={[[purchasedebt.description || "—", amount]]}
+        totalLabel={t("print.totalDue")} total={amount}
+        signatures={[t("print.recipientSignature"), t("print.supplierSignature")]} footer={t("print.footerInvoiceNote")}
+      />
     </div>
   );
 }

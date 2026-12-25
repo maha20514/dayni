@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
 import { useTranslation, formatNumber } from "@/lib/i18n/LanguageContext";
+import DocSheet from "@/app/components/DocSheet";
 import { saveBlob } from "@/lib/saveFile";
 import { isNativeApp } from "@/lib/nativeAuth";
 
@@ -125,89 +126,19 @@ export default function PaymentPrintPage() {
         </button>
       </div>
 
-      {/* Receipt card */}
-      <div className="mx-auto max-w-xl px-4 sm:px-6 print:max-w-none print:px-0">
-        <div id="payment-card" className="overflow-hidden rounded-2xl shadow-slate-300/50 bg-white shadow-2xl print:rounded-none print:shadow-none">
-
-          {/* Top stripe */}
-          <div className="h-1.5 bg-gradient-to-l from-emerald-500 to-teal-500" />
-
-          <div className="p-5 sm:p-8">
-
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 p-3 sm:p-5">
-              <div className="flex items-center gap-3 sm:gap-4">
-                <Image
-                  src="/logo_ar.png"
-                  alt="Logo"
-                  width={48} height={48} className="h-12 w-auto"
-                />
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{shopName}</p>
-                  <p className="text-xs mt-0.5 text-slate-400">{t("print.receiptReceiveSubtitle")}</p>
-                </div>
-              </div>
-
-              <div className="text-end">
-                <p className="text-xs font-bold text-slate-400 mb-1">{t("print.receiptNumber")}</p>
-                <p className="text-2xl font-black text-slate-900">#{payment._id?.slice(-6).toUpperCase()}</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {new Date(payment.date).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
-                </p>
-              </div>
-            </div>
-
-            {/* المبلغ */}
-            <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 py-8 text-center">
-              <p className="mb-2 text-xs font-bold tracking-widest text-emerald-500">{t("print.amountReceived")}</p>
-              <p className="text-5xl font-black text-emerald-700">
-                {fmt(Number(payment.amount))}
-              </p>
-              <p className="mt-1 text-base font-bold text-emerald-500">{t("print.sar")}</p>
-            </div>
-
-            {/* معلومات العميل */}
-            <div className="mb-6 grid grid-cols-2 gap-4 rounded-2xl bg-slate-50 p-5">
-              <div>
-                <p className="mb-1 text-xs font-bold text-slate-400">{t("print.customer")}</p>
-                <p className="text-base font-bold text-slate-900">{customer?.name || t("print.notDetermined")}</p>
-              </div>
-              <div className="text-end">
-                <p className="mb-1 text-xs font-bold text-slate-400">{t("print.phone")}</p>
-                <p className="text-base font-bold text-slate-900" dir="ltr">{customer?.phone || "—"}</p>
-              </div>
-            </div>
-
-            {/* ملاحظات */}
-            {payment.notes && (
-              <div className="mb-6 rounded-2xl border border-slate-100 bg-slate-50 px-5 py-4">
-                <p className="mb-1 text-xs font-bold text-slate-400">{t("print.notes")}</p>
-                <p className="text-sm text-slate-700">{payment.notes}</p>
-              </div>
-            )}
-
-            {/* التوقيعات */}
-            <div className="mb-7 grid grid-cols-2 gap-6">
-              <div className="text-center">
-                <div className="h-10 border-b border-slate-300" />
-                <p className="mt-2 text-xs text-slate-400">{t("print.recipientSignature")}</p>
-              </div>
-              <div className="text-center">
-                <div className="h-10 border-b border-slate-300" />
-                <p className="mt-2 text-xs text-slate-400">{t("print.payerSignature")}</p>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="border-t border-slate-100 pt-5 text-center text-xs text-slate-400">
-              {t("print.footerReceiptNote")}
-            </div>
-          </div>
-
-          {/* Bottom stripe */}
-          <div className="h-1 bg-gradient-to-l from-emerald-500 to-teal-500" />
-        </div>
-      </div>
+      <DocSheet
+        dir={dir}
+        shop={shopName}
+        currency={t("print.sar")}
+        id="payment-card" tone="green"
+        title={t("print.receiptReceiveSubtitle")}
+        numberLabel={t("print.receiptNumber")} number={payment._id?.slice(-6).toUpperCase()}
+        date={new Date(payment.date).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", { year: "numeric", month: "long", day: "numeric" })}
+        info={[[t("print.customer"), customer?.name], [t("print.phone"), customer?.phone]]}
+        totalLabel={t("print.amountReceived")} total={fmt(Number(payment.amount))}
+        notes={[t("print.notes"), payment.notes]}
+        signatures={[t("print.recipientSignature"), t("print.payerSignature")]} footer={t("print.footerReceiptNote")}
+      />
     </div>
   );
 }
